@@ -1,0 +1,907 @@
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --bg4: #22222e;
+    --accent: #a78bfa;
+    --accent2: #7c3aed;
+    --pink: #f472b6;
+    --teal: #2dd4bf;
+    --text1: #f4f4f8;
+    --text2: #9998aa;
+    --text3: #5a5870;
+    --border: #2a2938;
+    --radius: 18px;
+  }
+  body { background: var(--bg); font-family: -apple-system, 'SF Pro Display', sans-serif; color: var(--text1); }
+
+  .phone {
+    width: 393px;
+    min-height: 852px;
+    background: var(--bg);
+    border-radius: 47px;
+    overflow: hidden;
+    position: relative;
+    border: 1.5px solid #2a2938;
+    margin: 0 auto;
+  }
+
+  .dynamic-island {
+    width: 126px;
+    height: 34px;
+    background: #000;
+    border-radius: 50px;
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .di-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .di-camera { background: #1a1a1a; }
+  .di-sensor { width: 6px; height: 6px; background: #2a2a2a; border-radius: 50%; }
+
+  .content { padding: 60px 20px 30px; }
+
+  .tabs {
+    display: flex;
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+    gap: 2px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+  }
+  .tab.active {
+    background: var(--bg4);
+    color: var(--text1);
+  }
+
+  #player-view, #eq-view, #presets-view { display: none; }
+  #player-view.active, #eq-view.active, #presets-view.active { display: block; }
+
+  /* PLAYER VIEW */
+  .album-art-wrap {
+    position: relative;
+    margin: 0 auto 24px;
+    width: 280px;
+    height: 280px;
+  }
+  .album-art {
+    width: 280px;
+    height: 280px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 40%, #7c3aed 70%, #a78bfa 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .album-vinyl {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle, #1a1a2e 0px, #1a1a2e 3px, #16213e 3px, #16213e 6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: spin 8s linear infinite;
+    animation-play-state: paused;
+  }
+  .album-vinyl.playing { animation-play-state: running; }
+  .vinyl-center {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a78bfa, #7c3aed);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .song-info { text-align: center; margin-bottom: 20px; }
+  .song-title { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .song-artist { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  .like-btn {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 22px;
+    padding: 8px;
+    color: var(--accent);
+  }
+
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-bar-bg {
+    width: 100%;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: visible;
+    position: relative;
+    cursor: pointer;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    width: 37%;
+    position: relative;
+    transition: width 0.1s;
+  }
+  .progress-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text1);
+    position: absolute;
+    right: -7px;
+    top: -5px;
+  }
+  .time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 8px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    margin-bottom: 28px;
+  }
+  .ctrl-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 20px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+  }
+  .ctrl-btn.accent-btn { color: var(--text1); font-size: 24px; }
+  .play-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 24px;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .play-btn:active { transform: scale(0.94); background: var(--accent2); }
+
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px;
+  }
+  .vol-icon { color: var(--text3); font-size: 16px; }
+  .vol-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) 70%, var(--bg3) 70%);
+    outline: none;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  /* EQ VIEW */
+  .eq-grid {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 200px;
+    padding: 10px 0;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .eq-center-line {
+    position: absolute;
+    left: 0; right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--border);
+  }
+  .eq-band {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 200px;
+    position: relative;
+  }
+  .eq-value {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 4px;
+    height: 16px;
+    text-align: center;
+  }
+  .eq-track {
+    flex: 1;
+    width: 28px;
+    background: var(--bg3);
+    border-radius: 14px;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .eq-fill {
+    position: absolute;
+    left: 0; right: 0;
+    border-radius: 14px;
+    transition: none;
+  }
+  .eq-fill.pos { background: linear-gradient(180deg, var(--accent), var(--accent2)); bottom: 50%; }
+  .eq-fill.neg { background: linear-gradient(0deg, var(--pink), #be185d); top: 50%; }
+  .eq-thumb {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    cursor: grab;
+  }
+  .eq-label { font-size: 10px; color: var(--text3); margin-top: 6px; text-align: center; font-weight: 500; }
+
+  .eq-macros {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .macro-card {
+    flex: 1;
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .macro-card.active { background: var(--bg4); border: 1px solid var(--accent); }
+  .macro-icon { font-size: 18px; }
+  .macro-label { font-size: 11px; color: var(--text2); }
+  .macro-val { font-size: 13px; font-weight: 600; }
+
+  .sliders-section { margin-top: 16px; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .slider-label { font-size: 13px; color: var(--text2); width: 64px; flex-shrink: 0; }
+  .slider-val { font-size: 13px; font-weight: 600; color: var(--accent); width: 38px; text-align: right; flex-shrink: 0; }
+  .h-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 5px;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+  .h-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  /* PRESETS VIEW */
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .preset-card {
+    background: var(--bg3);
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .preset-card.active { border-color: var(--accent); background: var(--bg4); }
+  .preset-icon { font-size: 24px; margin-bottom: 8px; }
+  .preset-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .preset-desc { font-size: 11px; color: var(--text2); }
+  .preset-mini-eq { display: flex; gap: 3px; align-items: flex-end; margin-top: 8px; height: 24px; }
+  .mini-bar { flex: 1; border-radius: 2px; background: var(--accent); opacity: 0.7; min-height: 3px; }
+  .mini-bar.neg { background: var(--pink); }
+
+  .spacial-section { margin-top: 8px; }
+  .spacial-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text1); }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-info {}
+  .toggle-name { font-size: 14px; }
+  .toggle-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .toggle {
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--bg3);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: left 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle.on .toggle-dot { left: 22px; }
+
+  .section-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+  .db-labels {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    left: -26px;
+    top: 0;
+    height: 180px;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .db-lbl { font-size: 9px; color: var(--text3); }
+</style>
+
+<div class="phone">
+  <div class="dynamic-island">
+    <div class="di-dot di-sensor"></div>
+    <div class="di-dot di-camera"></div>
+  </div>
+
+  <div class="content">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('player')">Now Playing</button>
+      <button class="tab" onclick="switchTab('eq')">Equalizer</button>
+      <button class="tab" onclick="switchTab('presets')">Presets</button>
+    </div>
+
+    <!-- PLAYER VIEW -->
+    <div id="player-view" class="active">
+      <div class="album-art-wrap">
+        <div class="album-art">
+          <div class="album-vinyl" id="vinyl">
+            <div class="vinyl-center"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="song-info" style="display:flex;align-items:center;justify-content:center;gap:12px;position:relative;padding:0 40px;">
+        <div>
+          <div class="song-title" id="song-title">Midnight Frequency</div>
+          <div class="song-artist" id="song-artist">Luna Cipher · Analog Dreams</div>
+        </div>
+        <button class="like-btn" id="like-btn" onclick="toggleLike()" aria-label="Like">♡</button>
+      </div>
+
+      <br>
+
+      <div class="progress-wrap">
+        <div class="progress-bar-bg" onclick="seekTo(event)" id="progress-bg">
+          <div class="progress-bar-fill" id="prog-fill">
+            <div class="progress-thumb"></div>
+          </div>
+        </div>
+        <div class="time-row">
+          <span id="cur-time">1:42</span>
+          <span id="tot-time">4:33</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn" onclick="shuffleToggle()" id="shuffle-btn" aria-label="Shuffle">
+          <i class="ti ti-arrows-shuffle" aria-hidden="true"></i>
+        </button>
+        <button class="ctrl-btn accent-btn" onclick="prevTrack()" aria-label="Previous">
+          <i class="ti ti-player-track-prev-filled" aria-hidden="true"></i>
+        </button>
+        <button class="play-btn" id="play-btn" onclick="togglePlay()" aria-label="Play/Pause">
+          <i class="ti ti-player-play-filled" id="play-icon" aria-hidden="true"></i>
+        </button>
+        <button class="ctrl-btn accent-btn" onclick="nextTrack()" aria-label="Next">
+          <i class="ti ti-player-track-next-filled" aria-hidden="true"></i>
+        </button>
+        <button class="ctrl-btn" onclick="repeatToggle()" id="repeat-btn" aria-label="Repeat">
+          <i class="ti ti-repeat" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="vol-row">
+        <i class="ti ti-volume-3 vol-icon" aria-hidden="true"></i>
+        <input type="range" class="vol-slider" min="0" max="100" value="70" id="vol-slider" oninput="updateVol(this)" aria-label="Volume">
+        <i class="ti ti-volume vol-icon" aria-hidden="true"></i>
+      </div>
+    </div>
+
+    <!-- EQ VIEW -->
+    <div id="eq-view">
+      <div class="section-title">Equalizer</div>
+
+      <div class="eq-macros">
+        <div class="macro-card" id="bass-macro">
+          <span class="macro-icon">🔊</span>
+          <span class="macro-label">Bass</span>
+          <span class="macro-val" id="bass-disp">+6 dB</span>
+        </div>
+        <div class="macro-card" id="mid-macro">
+          <span class="macro-icon">🎚️</span>
+          <span class="macro-label">Mid</span>
+          <span class="macro-val" id="mid-disp">0 dB</span>
+        </div>
+        <div class="macro-card" id="tre-macro">
+          <span class="macro-icon">✨</span>
+          <span class="macro-label">Treble</span>
+          <span class="macro-val" id="tre-disp">+3 dB</span>
+        </div>
+      </div>
+
+      <div style="position:relative; padding-left:28px;">
+        <div class="db-labels">
+          <span class="db-lbl">+12</span>
+          <span class="db-lbl">+6</span>
+          <span class="db-lbl">0</span>
+          <span class="db-lbl">-6</span>
+          <span class="db-lbl">-12</span>
+        </div>
+        <div class="eq-grid" id="eq-grid">
+          <div class="eq-center-line"></div>
+        </div>
+      </div>
+
+      <div class="sliders-section">
+        <div class="slider-row">
+          <span class="slider-label">Bass</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="6" id="sl-bass" oninput="updateSlider('bass',this.value)" style="background: linear-gradient(90deg, var(--accent) 75%, var(--bg3) 75%);" aria-label="Bass">
+          <span class="slider-val" id="sv-bass">+6</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Mid-Bass</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="3" id="sl-midbass" oninput="updateSlider('midbass',this.value)" style="background: linear-gradient(90deg, var(--accent) 62.5%, var(--bg3) 62.5%);" aria-label="Mid-Bass">
+          <span class="slider-val" id="sv-midbass">+3</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Midrange</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="0" id="sl-mid" oninput="updateSlider('mid',this.value)" style="background: linear-gradient(90deg, var(--accent) 50%, var(--bg3) 50%);" aria-label="Midrange">
+          <span class="slider-val" id="sv-mid">0</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Presence</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="2" id="sl-pres" oninput="updateSlider('pres',this.value)" style="background: linear-gradient(90deg, var(--accent) 54%, var(--bg3) 54%);" aria-label="Presence">
+          <span class="slider-val" id="sv-pres">+2</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Treble</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="3" id="sl-tre" oninput="updateSlider('tre',this.value)" style="background: linear-gradient(90deg, var(--accent) 62.5%, var(--bg3) 62.5%);" aria-label="Treble">
+          <span class="slider-val" id="sv-tre">+3</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Air</span>
+          <input type="range" class="h-slider" min="-12" max="12" step="1" value="1" id="sl-air" oninput="updateSlider('air',this.value)" style="background: linear-gradient(90deg, var(--accent) 54%, var(--bg3) 54%);" aria-label="Air">
+          <span class="slider-val" id="sv-air">+1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRESETS VIEW -->
+    <div id="presets-view">
+      <div class="section-title">Sound Presets</div>
+      <div class="preset-grid" id="preset-grid"></div>
+
+      <div class="spacial-section">
+        <div class="spacial-title">Spatial & Enhancement</div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-name">Spatial Audio</div>
+            <div class="toggle-desc">Dolby Atmos head-tracking</div>
+          </div>
+          <button class="toggle on" onclick="toggleFeat(this)" aria-label="Toggle Spatial Audio"><div class="toggle-dot"></div></button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-name">Bass Boost+</div>
+            <div class="toggle-desc">Enhances sub-bass frequencies</div>
+          </div>
+          <button class="toggle on" onclick="toggleFeat(this)" aria-label="Toggle Bass Boost"><div class="toggle-dot"></div></button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-name">Loudness Normalizer</div>
+            <div class="toggle-desc">Consistent volume across tracks</div>
+          </div>
+          <button class="toggle" onclick="toggleFeat(this)" aria-label="Toggle Loudness Normalizer"><div class="toggle-dot"></div></button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-name">Stereo Widener</div>
+            <div class="toggle-desc">Expands stereo field width</div>
+          </div>
+          <button class="toggle" onclick="toggleFeat(this)" aria-label="Toggle Stereo Widener"><div class="toggle-dot"></div></button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-name">Tube Saturation</div>
+            <div class="toggle-desc">Analog warmth simulation</div>
+          </div>
+          <button class="toggle" onclick="toggleFeat(this)" aria-label="Toggle Tube Saturation"><div class="toggle-dot"></div></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TRACKS = [
+  { title: 'Midnight Frequency', artist: 'Luna Cipher · Analog Dreams', dur: '4:33', durSec: 273 },
+  { title: 'Neon Undertow', artist: 'Sable Coast · Synthetic Hours', dur: '3:58', durSec: 238 },
+  { title: 'Velvet Recursion', artist: 'Phaedra Mode · Quiet Voltage', dur: '5:12', durSec: 312 },
+  { title: 'Glass Meridian', artist: 'Ether Bloom · Fade Protocol', dur: '4:07', durSec: 247 },
+];
+
+const PRESETS = [
+  { name: 'Flat', icon: '⚊', desc: 'No EQ applied', bars: [6,6,6,6,6,6,6], neg: [] },
+  { name: 'Bass Heavy', icon: '🔊', desc: 'Deep, powerful bass', bars: [12,11,9,6,4,4,3], neg: [] },
+  { name: 'Treble Boost', icon: '✨', desc: 'Crisp, airy highs', bars: [4,3,4,6,9,11,12], neg: [] },
+  { name: 'V-Shape', icon: '📐', desc: 'Bass + treble, scooped mids', bars: [11,10,7,3,7,10,11], neg: [3] },
+  { name: 'Vocal Focus', icon: '🎙️', desc: 'Brings voices forward', bars: [5,5,7,9,8,6,5], neg: [] },
+  { name: 'Rock', icon: '🎸', desc: 'Punchy and energetic', bars: [10,8,6,5,8,10,9], neg: [] },
+  { name: 'Jazz', icon: '🎷', desc: 'Warm, rounded', bars: [7,9,8,7,6,7,6], neg: [] },
+  { name: 'Electronic', icon: '🎛️', desc: 'Sub-bass & sparkle', bars: [12,10,5,4,6,10,11], neg: [2,3] },
+];
+
+const EQ_BANDS = [
+  { label: '32', val: 6 },
+  { label: '64', val: 5 },
+  { label: '125', val: 3 },
+  { label: '250', val: 0 },
+  { label: '500', val: 1 },
+  { label: '1k', val: 2 },
+  { label: '2k', val: 1 },
+  { label: '4k', val: 3 },
+  { label: '8k', val: 3 },
+  { label: '16k', val: 2 },
+];
+
+let isPlaying = false, liked = false, shuffled = false, repeated = false;
+let curTrack = 0, progSec = 102, progInterval = null;
+let activePreset = 'Bass Heavy';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['player','eq','presets'];
+    t.classList.toggle('active', names[i] === tab);
+  });
+  document.querySelectorAll('#player-view,#eq-view,#presets-view').forEach(v => v.classList.remove('active'));
+  document.getElementById(tab + '-view').classList.add('active');
+}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  document.getElementById('play-icon').className = isPlaying ? 'ti ti-player-pause-filled' : 'ti ti-player-play-filled';
+  document.getElementById('vinyl').classList.toggle('playing', isPlaying);
+  if (isPlaying) {
+    progInterval = setInterval(() => {
+      progSec = Math.min(progSec + 1, TRACKS[curTrack].durSec);
+      updateProgress();
+    }, 1000);
+  } else {
+    clearInterval(progInterval);
+  }
+}
+
+function updateProgress() {
+  const t = TRACKS[curTrack];
+  const pct = Math.round((progSec / t.durSec) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  const m = Math.floor(progSec / 60), s = progSec % 60;
+  document.getElementById('cur-time').textContent = m + ':' + String(s).padStart(2,'0');
+}
+
+function seekTo(e) {
+  const bg = document.getElementById('progress-bg');
+  const rect = bg.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  progSec = Math.round(pct * TRACKS[curTrack].durSec);
+  updateProgress();
+}
+
+function loadTrack(i) {
+  curTrack = i;
+  const t = TRACKS[i];
+  document.getElementById('song-title').textContent = t.title;
+  document.getElementById('song-artist').textContent = t.artist;
+  document.getElementById('tot-time').textContent = t.dur;
+  progSec = 0;
+  updateProgress();
+}
+
+function nextTrack() { loadTrack((curTrack + 1) % TRACKS.length); }
+function prevTrack() { loadTrack((curTrack - 1 + TRACKS.length) % TRACKS.length); }
+
+function shuffleToggle() {
+  shuffled = !shuffled;
+  document.getElementById('shuffle-btn').style.color = shuffled ? 'var(--accent)' : 'var(--text2)';
+}
+function repeatToggle() {
+  repeated = !repeated;
+  document.getElementById('repeat-btn').style.color = repeated ? 'var(--accent)' : 'var(--text2)';
+}
+
+function toggleLike() {
+  liked = !liked;
+  document.getElementById('like-btn').textContent = liked ? '♥' : '♡';
+  document.getElementById('like-btn').style.color = liked ? '#f472b6' : 'var(--accent)';
+}
+
+function updateVol(el) {
+  const v = el.value;
+  el.style.background = `linear-gradient(90deg, var(--accent) ${v}%, var(--bg3) ${v}%)`;
+}
+
+function buildEQ() {
+  const grid = document.getElementById('eq-grid');
+  const line = grid.querySelector('.eq-center-line');
+  grid.innerHTML = '';
+  grid.appendChild(line);
+
+  EQ_BANDS.forEach((band, i) => {
+    const div = document.createElement('div');
+    div.className = 'eq-band';
+
+    const val = document.createElement('div');
+    val.className = 'eq-value';
+    val.id = 'eq-val-' + i;
+    val.textContent = (band.val >= 0 ? '+' : '') + band.val;
+
+    const track = document.createElement('div');
+    track.className = 'eq-track';
+    track.dataset.idx = i;
+    track.addEventListener('mousedown', startDrag);
+    track.addEventListener('touchstart', startDragTouch, {passive: false});
+
+    const fill = document.createElement('div');
+    fill.className = 'eq-fill ' + (band.val >= 0 ? 'pos' : 'neg');
+    fill.id = 'eq-fill-' + i;
+    const thumb = document.createElement('div');
+    thumb.className = 'eq-thumb';
+    thumb.id = 'eq-thumb-' + i;
+    track.appendChild(fill);
+    track.appendChild(thumb);
+
+    const label = document.createElement('div');
+    label.className = 'eq-label';
+    label.textContent = band.label;
+
+    div.appendChild(val);
+    div.appendChild(track);
+    div.appendChild(label);
+    grid.appendChild(div);
+    updateBandVisual(i);
+  });
+  updateMacroDisplay();
+}
+
+function updateBandVisual(i) {
+  const band = EQ_BANDS[i];
+  const track = document.querySelector('.eq-track[data-idx="' + i + '"]');
+  if (!track) return;
+  const h = track.offsetHeight || 150;
+  const pct = (band.val + 12) / 24;
+  const posFromTop = (1 - pct) * h;
+  const thumb = document.getElementById('eq-thumb-' + i);
+  const fill = document.getElementById('eq-fill-' + i);
+  const valEl = document.getElementById('eq-val-' + i);
+  if (thumb) thumb.style.top = Math.max(0, posFromTop - 12) + 'px';
+  if (fill) {
+    fill.className = 'eq-fill ' + (band.val >= 0 ? 'pos' : 'neg');
+    if (band.val >= 0) {
+      fill.style.height = (pct - 0.5) * 100 * 2 + '%';
+    } else {
+      fill.style.height = (0.5 - pct) * 100 * 2 + '%';
+    }
+  }
+  if (valEl) valEl.textContent = (band.val >= 0 ? '+' : '') + band.val;
+}
+
+let dragging = null, dragStartY = 0, dragStartVal = 0;
+function startDrag(e) {
+  const idx = +e.currentTarget.dataset.idx;
+  dragging = idx;
+  dragStartY = e.clientY;
+  dragStartVal = EQ_BANDS[idx].val;
+  document.addEventListener('mousemove', doDrag);
+  document.addEventListener('mouseup', stopDrag);
+  e.preventDefault();
+}
+function startDragTouch(e) {
+  const idx = +e.currentTarget.dataset.idx;
+  dragging = idx;
+  dragStartY = e.touches[0].clientY;
+  dragStartVal = EQ_BANDS[idx].val;
+  document.addEventListener('touchmove', doDragTouch, {passive: false});
+  document.addEventListener('touchend', stopDrag);
+  e.preventDefault();
+}
+function doDrag(e) {
+  if (dragging === null) return;
+  const dy = dragStartY - e.clientY;
+  const dv = Math.round(dy / 6);
+  EQ_BANDS[dragging].val = Math.max(-12, Math.min(12, dragStartVal + dv));
+  updateBandVisual(dragging);
+  updateMacroDisplay();
+}
+function doDragTouch(e) {
+  if (dragging === null) return;
+  const dy = dragStartY - e.touches[0].clientY;
+  const dv = Math.round(dy / 6);
+  EQ_BANDS[dragging].val = Math.max(-12, Math.min(12, dragStartVal + dv));
+  updateBandVisual(dragging);
+  updateMacroDisplay();
+  e.preventDefault();
+}
+function stopDrag() {
+  dragging = null;
+  document.removeEventListener('mousemove', doDrag);
+  document.removeEventListener('mouseup', stopDrag);
+  document.removeEventListener('touchmove', doDragTouch);
+  document.removeEventListener('touchend', stopDrag);
+}
+
+function updateMacroDisplay() {
+  const bassAvg = Math.round((EQ_BANDS[0].val + EQ_BANDS[1].val + EQ_BANDS[2].val) / 3);
+  const midAvg = Math.round((EQ_BANDS[3].val + EQ_BANDS[4].val + EQ_BANDS[5].val + EQ_BANDS[6].val) / 4);
+  const treAvg = Math.round((EQ_BANDS[7].val + EQ_BANDS[8].val + EQ_BANDS[9].val) / 3);
+  document.getElementById('bass-disp').textContent = (bassAvg >= 0 ? '+' : '') + bassAvg + ' dB';
+  document.getElementById('mid-disp').textContent = (midAvg >= 0 ? '+' : '') + midAvg + ' dB';
+  document.getElementById('tre-disp').textContent = (treAvg >= 0 ? '+' : '') + treAvg + ' dB';
+  document.getElementById('sl-bass').value = bassAvg;
+  document.getElementById('sl-tre').value = treAvg;
+  document.getElementById('sv-bass').textContent = (bassAvg >= 0 ? '+' : '') + bassAvg;
+  document.getElementById('sv-tre').textContent = (treAvg >= 0 ? '+' : '') + treAvg;
+  updateSliderBg('sl-bass', bassAvg);
+  updateSliderBg('sl-tre', treAvg);
+}
+
+function updateSlider(key, val) {
+  val = +val;
+  const display = (val >= 0 ? '+' : '') + val;
+  const id = { bass: 'sv-bass', midbass: 'sv-midbass', mid: 'sv-mid', pres: 'sv-pres', tre: 'sv-tre', air: 'sv-air' }[key];
+  if (id) document.getElementById(id).textContent = display;
+  const slid = document.getElementById('sl-' + key);
+  if (slid) updateSliderBg('sl-' + key, val);
+  if (key === 'bass') {
+    EQ_BANDS[0].val = EQ_BANDS[1].val = Math.max(-12, Math.min(12, val));
+    EQ_BANDS[2].val = Math.max(-12, Math.min(12, Math.round(val * 0.7)));
+    for (let i = 0; i < 3; i++) updateBandVisual(i);
+    document.getElementById('bass-disp').textContent = display + ' dB';
+  }
+  if (key === 'tre') {
+    EQ_BANDS[7].val = EQ_BANDS[8].val = Math.max(-12, Math.min(12, val));
+    EQ_BANDS[9].val = Math.max(-12, Math.min(12, Math.round(val * 0.8)));
+    for (let i = 7; i < 10; i++) updateBandVisual(i);
+    document.getElementById('tre-disp').textContent = display + ' dB';
+  }
+  if (key === 'mid') {
+    EQ_BANDS[3].val = EQ_BANDS[4].val = Math.max(-12, Math.min(12, val));
+    EQ_BANDS[5].val = Math.max(-12, Math.min(12, Math.round(val * 0.8)));
+    for (let i = 3; i <= 5; i++) updateBandVisual(i);
+    document.getElementById('mid-disp').textContent = display + ' dB';
+  }
+}
+
+function updateSliderBg(id, val) {
+  const pct = Math.round(((+val + 12) / 24) * 100);
+  const el = document.getElementById(id);
+  if (el) el.style.background = `linear-gradient(90deg, var(--accent) ${pct}%, var(--bg3) ${pct}%)`;
+}
+
+function buildPresets() {
+  const grid = document.getElementById('preset-grid');
+  grid.innerHTML = '';
+  PRESETS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'preset-card' + (p.name === activePreset ? ' active' : '');
+    card.onclick = () => selectPreset(p.name);
+    const maxBar = Math.max(...p.bars);
+    const barsHtml = p.bars.map((b, i) => {
+      const h = Math.round((b / 12) * 22);
+      const cls = p.neg.includes(i) ? 'neg' : '';
+      return `<div class="mini-bar ${cls}" style="height:${Math.max(3,h)}px"></div>`;
+    }).join('');
+    card.innerHTML = `<div class="preset-icon">${p.icon}</div>
+      <div class="preset-name">${p.name}</div>
+      <div class="preset-desc">${p.desc}</div>
+      <div class="preset-mini-eq">${barsHtml}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function selectPreset(name) {
+  activePreset = name;
+  const p = PRESETS.find(x => x.name === name);
+  if (!p) return;
+  const bandCount = Math.min(p.bars.length, EQ_BANDS.length);
+  for (let i = 0; i < bandCount; i++) {
+    EQ_BANDS[i].val = p.bars[i] - 6;
+    updateBandVisual(i);
+  }
+  updateMacroDisplay();
+  document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function toggleFeat(btn) {
+  btn.classList.toggle('on');
+}
+
+buildEQ();
+buildPresets();
+updateSliderBg('sl-bass', 6);
+updateSliderBg('sl-midbass', 3);
+updateSliderBg('sl-mid', 0);
+updateSliderBg('sl-pres', 2);
+updateSliderBg('sl-tre', 3);
+updateSliderBg('sl-air', 1);
+</script>
